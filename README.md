@@ -21,6 +21,7 @@ prismora/
 │  │  ├─ login/ · signup/     # Thunderbase email/password and Google auth
 │  │  ├─ auth/callback/       # Email-confirmation code exchange
 │  │  ├─ api/
+│  │  │  ├─ auth/signin/google/     # Starts Google OAuth and sets the PKCE cookie
 │  │  │  ├─ ai/route.ts            # → /lib/ai.ts (OpenAI), auth-gated
 │  │  │  ├─ workspaces/route.ts    # Privileged tenant creation (service role)
 │  │  │  └─ invites/accept/route.ts# Claim pending invites on login
@@ -52,7 +53,7 @@ npm install
 
 Create a project in Thunderbase. Open its **SQL Editor** and run [`supabase/thunderbase_setup.sql`](./supabase/thunderbase_setup.sql). This creates the current app tables, triggers, helper functions and **Row Level Security policies**.
 
-In **Authentication → Sign in / Providers**, configure Google with a Web application OAuth client. Give Google this callback: `https://app.thunderbase.io/auth/v1/p_vatsmlfnfggq/callback`. Add the app callbacks (`https://prismora.thunderbase.dev/auth/callback`, `https://prismora-nu.vercel.app/auth/callback`) and local callback (`http://localhost:3000/auth/callback`) to Thunderbase's allowed redirect addresses.
+In **Authentication → Sign in / Providers**, configure Google with a Web application OAuth client. Give Google this callback: `https://app.thunderbase.io/auth/v1/p_vatsmlfnfggq/callback`. Add the deployed Thunderbase app callback (`https://prismora.thunderbase.dev/auth/callback`) and local callback (`http://localhost:3000/auth/callback`) to Thunderbase's allowed redirect addresses.
 
 ### 3. Environment variables
 

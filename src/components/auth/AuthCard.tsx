@@ -50,13 +50,11 @@ export function AuthCard({ mode }: { mode: Mode }) {
     setError(null);
     setLoading(true);
     try {
-      const callback = new URL("/auth/callback", window.location.origin);
-      callback.searchParams.set("redirectTo", redirectTo);
-      const { error } = await getSupabaseBrowserClient().auth.signInWithOAuth({
-        provider: "google",
-        options: { redirectTo: callback.toString() },
-      });
-      if (error) throw error;
+      // Start OAuth on the server so Next.js can attach the PKCE verifier
+      // cookie to the same redirect response that sends the user to Google.
+      const signInUrl = new URL("/api/auth/signin/google", window.location.origin);
+      signInUrl.searchParams.set("redirectTo", redirectTo);
+      window.location.assign(signInUrl.toString());
     } catch (err) {
       setError(err instanceof Error ? err.message : "Google sign-in could not start.");
       setLoading(false);

@@ -1,0 +1,62 @@
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
+import { getThunderbaseConfig, thunderbaseFetch } from "@/lib/thunderbaseConfig";
+
+type CookieToSet = { name: string; value: string; options?: CookieOptions };
+
+function safeRedirectPath(value: string | null) {
+  return value && value.startsWith("/") && !value.startsWith("//")
+    ? value
+    : "/dashboard";
+}
+
+export async function GET(request: NextRequest) {
+  const requestUrl = new URL(request.url);
+  const callbackUrl = new URL("/auth/callback", requestUrl.origin);
+  callbackUrl.searchParams.set(
+    "redirectTo",
+    safeRedirectPath(requestUrl.searchParams.get("redirectTo"))
+  );
+
+  const cookiesToSet: CookieToSet[] = [];
+
+  try {
+    const { url, anonKey } = getThunderbaseConfig();
+    const supabase = createServerClient(url, anonKey, {
+      global: { fetch: thunderbaseFetch },
+      auth: { flowType: "pkce" },
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookies) {
+          cookiesToSet.push(...cookies);
+        },
+      },
+    });
+
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: callbackUrl.toString(),
+        skipBrowserRedirect: true,
+      },
+    });
+
+    if (error) throw error;
+    if (!data.url) throw new Error("Google sign-in could not start.");
+
+    const response = NextResponse.redirect(data.url);
+    cookiesToSet.forEach(({ name, value, options }) =>
+      response.cookies.set(name, value, options)
+    );
+    return response;
+  } catch (error) {
+    const loginUrl = new URL("/login", requestUrl.origin);
+    loginUrl.searchParams.set(
+      "error",
+      error instanceof Error ? error.message : "Google sign-in could not start."
+    );
+    return NextResponse.redirect(loginUrl);
+  }
+}

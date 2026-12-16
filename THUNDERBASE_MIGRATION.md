@@ -1,8 +1,9 @@
 # Thunderbase migration
 
-Prismora's database and authentication clients are now configured to use the
-Thunderbase project endpoint. The Google sign-in button starts Thunderbase's
-project-scoped OAuth flow and exchanges its one-time code for an app session.
+Prismora's database and authentication clients are configured to use the
+Thunderbase project endpoint. Google sign-in starts from a server route so the
+PKCE verifier cookie is set on the Thunderbase app response, then the callback
+route exchanges the one-time code for an app session.
 
 ## 1. Configure the app
 
@@ -34,10 +35,11 @@ are now saved in Thunderbase's allowed redirect addresses:
 - `https://prismora-nu.vercel.app/auth/callback`
 - `http://localhost:3000/auth/callback`
 
-The redirect allowlist is saved. The production deployment environment still
-needs Thunderbase variables, and the current live deployment is on commit
-`0db1198`; the Thunderbase client changes in this workspace are uncommitted, so
-that deployment still uses the old Supabase public settings.
+The app callback allowed address is `https://prismora.thunderbase.dev/auth/callback`;
+the local development callback is `http://localhost:3000/auth/callback`. Set
+the Thunderbase variables from step 1 in the Thunderbase app's runtime/build
+environment, then redeploy after code changes so the browser bundle and server
+routes use the same Thunderbase project.
 
 ## 3. Create the current Prismora schema
 
