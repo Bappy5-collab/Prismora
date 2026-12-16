@@ -56,6 +56,11 @@ export async function GET(request: NextRequest) {
       config.projectRef &&
       authorizationUrl.origin === new URL(url).origin
     ) {
+      // Unlike a Supabase project subdomain, Thunderbase's shared host also
+      // needs the public project key on browser navigations (there is no
+      // apikey request header during a top-level redirect).
+      authorizationUrl.searchParams.set("apikey", anonKey);
+
       const authPrefix = "/auth/v1";
       const projectPrefix = `${authPrefix}/${config.projectRef}`;
       if (
