@@ -8,11 +8,10 @@ import { notificationKeys } from "./useNotifications";
 import { commentKeys } from "./useComments";
 import { activityKeys } from "./useActivity";
 
-// Supabase Realtime subscriptions. The `tasks` and `notifications` tables are
-// added to the `supabase_realtime` publication in schema.sql. These hooks listen
-// for Postgres changes and invalidate the matching React Query cache so the UI
-// updates live without manual refetching. Realtime respects RLS, so users only
-// receive changes for rows they're allowed to read.
+// These hooks use the Supabase-compatible Realtime client surface provided by
+// Thunderbase. They listen for Postgres changes and invalidate the matching
+// React Query cache so the UI updates live without manual refetching. Realtime
+// respects RLS, so users only receive changes for rows they're allowed to read.
 
 /** Live-update the task list for a project as teammates add/edit/delete tasks. */
 export function useRealtimeTasks(projectId: string) {

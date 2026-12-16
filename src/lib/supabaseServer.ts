@@ -4,6 +4,11 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import type { Database } from "./database.types";
+import {
+  getThunderbaseConfig,
+  thunderbaseFetch,
+} from "./thunderbaseConfig";
+import { getThunderbaseServiceRoleKey } from "./thunderbaseServerConfig";
 
 type CookieToSet = { name: string; value: string; options?: CookieOptions };
 
@@ -15,18 +20,10 @@ type CookieToSet = { name: string; value: string; options?: CookieOptions };
 export async function createSupabaseServerClient() {
   const cookieStore = await cookies();
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !anonKey) {
-    // Most common cause: the dev server was started before .env(.local) was
-    // created/edited. Env files are only read at startup — restart `npm run dev`.
-    throw new Error(
-      "Missing Supabase env vars (NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY). " +
-        "If they are set in your .env file, restart the dev server so Next.js reloads them."
-    );
-  }
+  const config = getThunderbaseConfig();
 
-  return createServerClient<Database>(url, anonKey, {
+  return createServerClient<Database>(config.url, config.anonKey, {
+    global: { fetch: thunderbaseFetch },
     cookies: {
         getAll() {
           return cookieStore.getAll();
@@ -51,8 +48,11 @@ export async function createSupabaseServerClient() {
  */
 export function createSupabaseAdminClient() {
   return createClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
+    getThunderbaseConfig().url,
+    getThunderbaseServiceRoleKey(),
+    {
+      global: { fetch: thunderbaseFetch },
+      auth: { autoRefreshToken: false, persistSession: false },
+    }
   );
 }

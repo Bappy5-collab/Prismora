@@ -22,7 +22,7 @@ export async function POST() {
   const admin = createSupabaseAdminClient();
   const email = user.email.toLowerCase();
 
-  // Make sure a profile row exists (defensive; the signup trigger normally does this).
+  // Ensure the profile exists for users who signed in outside the confirmation route.
   await admin
     .from("profiles")
     .upsert(

@@ -2,7 +2,7 @@
   "name": "prismora",
   "version": "1.0.0",
   "private": true,
-  "description": "Prismora — AI-powered project management SaaS built on Next.js 15 + Supabase",
+  "description": "Prismora — AI-powered project management SaaS built on Next.js 15 + Thunderbase",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

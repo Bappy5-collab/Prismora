@@ -12,8 +12,8 @@ import Typography from "@mui/material/Typography";
 import Alert from "@mui/material/Alert";
 import Divider from "@mui/material/Divider";
 import GoogleIcon from "@mui/icons-material/Google";
-import GitHubIcon from "@mui/icons-material/GitHub";
 import { getSupabaseBrowserClient } from "@/lib/supabaseClient";
+import { getThunderbaseConfig } from "@/lib/thunderbaseConfig";
 import { BrandMark } from "@/components/BrandMark";
 
 type Mode = "login" | "signup";
@@ -41,12 +41,32 @@ export function AuthCard({ mode }: { mode: Mode }) {
     }
   }
 
-  // Kick off the custom server-side OAuth flow (reads client id/secret from the
-  // app's .env). The /api/oauth/:provider route redirects to the provider and
-  // back to /api/oauth/:provider/callback, which establishes the session.
-  function handleOAuth(provider: "google" | "github") {
-    const redirectTo = searchParams.get("redirectTo") || "/dashboard";
-    window.location.href = `/api/auth/signin/${provider}?redirectTo=${encodeURIComponent(redirectTo)}`;
+  // Thunderbase owns the Google OAuth credentials and provider callback.
+  async function handleGoogleOAuth() {
+    const requestedRedirect = searchParams.get("redirectTo") || "/dashboard";
+    const redirectTo =
+      requestedRedirect.startsWith("/") && !requestedRedirect.startsWith("//")
+        ? requestedRedirect
+        : "/dashboard";
+    setError(null);
+    setLoading(true);
+    try {
+      if (getThunderbaseConfig().isThunderbase) {
+        window.location.href = `/api/auth/signin/google?redirectTo=${encodeURIComponent(redirectTo)}`;
+        return;
+      }
+
+      const callback = new URL("/auth/callback", window.location.origin);
+      callback.searchParams.set("redirectTo", redirectTo);
+      const { error } = await getSupabaseBrowserClient().auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: callback.toString() },
+      });
+      if (error) throw error;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Google sign-in could not start.");
+      setLoading(false);
+    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -127,19 +147,10 @@ export function AuthCard({ mode }: { mode: Mode }) {
               variant="outlined"
               fullWidth
               startIcon={<GoogleIcon />}
-              onClick={() => handleOAuth("google")}
+              onClick={handleGoogleOAuth}
               sx={{ color: "text.primary", borderColor: "divider" }}
             >
               Continue with Google
-            </Button>
-            <Button
-              variant="outlined"
-              fullWidth
-              startIcon={<GitHubIcon />}
-              onClick={() => handleOAuth("github")}
-              sx={{ color: "text.primary", borderColor: "divider" }}
-            >
-              Continue with GitHub
             </Button>
           </Stack>
 

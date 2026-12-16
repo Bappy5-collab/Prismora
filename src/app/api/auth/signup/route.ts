@@ -4,8 +4,8 @@ import { confirmEmail, sendMail, SITE_URL } from "@/lib/email";
 
 // POST /api/auth/signup  { fullName, email, password }
 //
-// Custom email + password signup. Instead of supabase.auth.signUp (which would
-// send Supabase's own confirmation email), we generate a signup link via the
+// Custom email + password signup. Instead of auth.signUp (which would
+// send the provider's default confirmation email), we generate a signup link via the
 // admin API and email our own branded "Confirm your account" message. The user
 // is created but unconfirmed until they click the link (-> /api/auth/confirm).
 export async function POST(request: NextRequest) {

@@ -1,6 +1,6 @@
 # Prismora
 
-A minimal, production-grade **AI-powered project management SaaS**. Workspaces → projects → tasks, with an AI task-breakdown feature. Built on Next.js 15 (App Router), TypeScript, Material UI, Supabase (Postgres + Auth + Realtime), TanStack Query and Zustand.
+A minimal, production-grade **AI-powered project management SaaS**. Workspaces → projects → tasks, with an AI task-breakdown feature. Built on Next.js 15 (App Router), TypeScript, Material UI, Thunderbase (Postgres + Auth + Realtime), TanStack Query and Zustand.
 
 > Design system is strict: two colors only — **`#2563eb`** (primary blue) and **`#111827`** (secondary dark gray). No gradients, no glassmorphism, no decorative animation.
 
@@ -11,14 +11,14 @@ A minimal, production-grade **AI-powered project management SaaS**. Workspaces �
 ```
 prismora/
 ├─ supabase/
-│  └─ schema.sql              # Tables, enums, triggers, RLS policies, realtime
+│  └─ thunderbase_setup.sql   # Full app schema and current migrations
 ├─ middleware.ts              # Session refresh + route protection
 ├─ src/
 │  ├─ app/
 │  │  ├─ layout.tsx           # Root layout (fonts + providers)
 │  │  ├─ providers.tsx        # MUI theme + React Query providers
 │  │  ├─ page.tsx             # Auth-aware redirect (→ dashboard | login)
-│  │  ├─ login/ · signup/     # Supabase email/password auth
+│  │  ├─ login/ · signup/     # Thunderbase email/password and Google auth
 │  │  ├─ auth/callback/       # Email-confirmation code exchange
 │  │  ├─ api/
 │  │  │  ├─ ai/route.ts            # → /lib/ai.ts (OpenAI), auth-gated
@@ -31,12 +31,12 @@ prismora/
 │  │     └─ notifications/    # In-app notifications
 │  ├─ components/             # Reusable UI (layout, tasks, projects, ui/…)
 │  ├─ hooks/                  # React Query hooks (one per domain)
-│  ├─ services/               # Supabase data-access functions
+│  ├─ services/               # Thunderbase data-access functions
 │  ├─ store/                  # Zustand (active workspace only)
 │  └─ lib/                    # supabase clients, theme, ai, types, utils
 ```
 
-**Layering rule:** UI → `hooks/` (React Query) → `services/` (Supabase queries) → `lib/`. No data fetching in components, no business logic duplicated.
+**Layering rule:** UI → `hooks/` (React Query) → `services/` (Thunderbase queries) → `lib/`. No data fetching in components, no business logic duplicated.
 
 ---
 
@@ -48,11 +48,11 @@ prismora/
 npm install
 ```
 
-### 2. Create a Supabase project
+### 2. Create a Thunderbase project
 
-In [supabase.com](https://supabase.com), create a project. Then open the **SQL Editor** and run the entire contents of [`supabase/schema.sql`](./supabase/schema.sql). This creates all tables, triggers, helper functions and **Row Level Security policies**.
+Create a project in Thunderbase. Open its **SQL Editor** and run [`supabase/thunderbase_setup.sql`](./supabase/thunderbase_setup.sql). This creates the current app tables, triggers, helper functions and **Row Level Security policies**.
 
-In **Authentication → Providers**, ensure *Email* is enabled. For the smoothest local dev, you may disable "Confirm email" (Authentication → Sign In / Providers) so signups log in immediately.
+In **Authentication → Sign in / Providers**, configure Google with a Web application OAuth client. Give Google this callback: `https://app.thunderbase.io/auth/v1/p_vatsmlfnfggq/callback`. Add the app callbacks (`https://prismora.thunderbase.dev/auth/callback`, `https://prismora-nu.vercel.app/auth/callback`) and local callback (`http://localhost:3000/auth/callback`) to Thunderbase's allowed redirect addresses.
 
 ### 3. Environment variables
 
@@ -64,9 +64,10 @@ Fill in:
 
 | Variable | Where | Notes |
 |---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase → Project Settings → API | public |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | same | public |
-| `SUPABASE_SERVICE_ROLE_KEY` | same | **server only** |
+| `NEXT_PUBLIC_THUNDERBASE_URL` | `https://app.thunderbase.io` | public |
+| `NEXT_PUBLIC_THUNDERBASE_PROJECT_REF` | Thunderbase project callback URL | public |
+| `NEXT_PUBLIC_THUNDERBASE_ANON_KEY` | Thunderbase project API settings | public |
+| `THUNDERBASE_SERVICE_ROLE_KEY` | Thunderbase project API settings | **server only** |
 | `OPENAI_API_KEY` | platform.openai.com | **server only**, used by `/lib/ai.ts` |
 | `OPENAI_MODEL` | optional | defaults to `gpt-4o-mini` |
 | `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` for dev | |
@@ -100,8 +101,9 @@ create policy "tasks_select_member" on public.tasks
   using (public.is_workspace_member(workspace_id));
 ```
 
-Triggers handle the boilerplate:
-- `handle_new_user` → mirrors `auth.users` into `public.profiles`.
+Auth confirmation and OAuth callback routes create `public.profiles` rows,
+since Thunderbase owns the protected auth tables. Triggers handle the remaining
+boilerplate:
 - `handle_new_workspace` → adds the creator as an `owner` member.
 - `touch_updated_at` → maintains `tasks.updated_at`.
 
@@ -121,10 +123,10 @@ Output is normalized/validated before returning, so callers always get a valid `
 
 ## Tech choices
 
-- **Supabase Auth** (not NextAuth) via `@supabase/ssr` — cookie sessions shared across middleware, server components and the browser client.
+- **Thunderbase Auth** via `@supabase/ssr` — cookie sessions shared across middleware, server components and the browser client. Google OAuth credentials stay in Thunderbase.
 - **TanStack Query** owns all server state/caching; **Zustand** holds only the selected workspace id (persisted to localStorage).
 - **MUI** is the only UI library, themed to the two-color system in `src/lib/theme.ts`.
-- **Supabase Realtime** — `tasks` and `notifications` are in the `supabase_realtime` publication. `src/hooks/useRealtime.ts` subscribes to Postgres changes and invalidates the React Query cache, so the task table and the notification badge update live (RLS-respected).
+- **Thunderbase Realtime** — `src/hooks/useRealtime.ts` subscribes to Postgres changes and invalidates the React Query cache, so task and notification views update live while respecting RLS.
 
 ## Workspaces & invites
 

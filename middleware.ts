@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { getThunderbaseConfig, thunderbaseFetch } from "@/lib/thunderbaseConfig";
 
 type CookieToSet = { name: string; value: string; options?: CookieOptions };
 
@@ -10,10 +11,12 @@ const PUBLIC_PATHS = ["/login", "/signup", "/auth"];
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
 
+  const { url, anonKey } = getThunderbaseConfig();
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    url,
+    anonKey,
     {
+      global: { fetch: thunderbaseFetch },
       cookies: {
         getAll() {
           return request.cookies.getAll();

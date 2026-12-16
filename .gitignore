@@ -29,3 +29,6 @@ yarn-error.log*
 
 # typescript
 *.tsbuildinfo
+
+# nested fashion store app (has its own git repo)
+/e-commarce/

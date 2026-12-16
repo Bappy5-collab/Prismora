@@ -1,9 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
 import type { EmailOtpType } from "@supabase/supabase-js";
-import { createSupabaseAdminClient } from "@/lib/supabaseServer";
-import { getBaseUrl } from "@/lib/oauth";
+import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabaseServer";
 import { welcomeEmail, sendMail } from "@/lib/email";
 
 // GET /api/auth/confirm?token_hash=...&type=signup&redirectTo=/dashboard
@@ -13,7 +10,7 @@ import { welcomeEmail, sendMail } from "@/lib/email";
 // branded welcome email and drops the user into the app (which routes first-run
 // users through onboarding).
 export async function GET(request: NextRequest) {
-  const base = getBaseUrl(request);
+  const base = process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
   const { searchParams } = new URL(request.url);
   const tokenHash = searchParams.get("token_hash");
   const type = (searchParams.get("type") ?? "signup") as EmailOtpType;
@@ -24,25 +21,8 @@ export async function GET(request: NextRequest) {
 
   if (!tokenHash) return fail("Invalid or missing confirmation link.");
 
-  const cookieStore = await cookies();
   const response = NextResponse.redirect(`${base}${redirectTo}`);
-
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return cookieStore.getAll();
-        },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, options)
-          );
-        },
-      },
-    }
-  );
+  const supabase = await createSupabaseServerClient();
 
   const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
   if (error) {
@@ -53,6 +33,26 @@ export async function GET(request: NextRequest) {
   if (user?.email) {
     const admin = createSupabaseAdminClient();
     const email = user.email.toLowerCase();
+    const metadata = (user.user_metadata ?? {}) as Record<string, unknown>;
+
+    const { error: profileError } = await admin.from("profiles").upsert(
+      {
+        id: user.id,
+        email,
+        full_name:
+          (typeof metadata.full_name === "string" && metadata.full_name) ||
+          (typeof metadata.name === "string" && metadata.name) ||
+          null,
+        avatar_url:
+          (typeof metadata.avatar_url === "string" && metadata.avatar_url) ||
+          (typeof metadata.picture === "string" && metadata.picture) ||
+          null,
+      },
+      { onConflict: "id", ignoreDuplicates: true }
+    );
+    if (profileError) {
+      return fail("Your account was confirmed, but its profile could not be created.");
+    }
 
     // Best-effort: link any pending workspace invites for this email.
     await admin
