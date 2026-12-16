@@ -13,10 +13,7 @@ function safeRedirectPath(value: string | null) {
 export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
   const callbackUrl = new URL("/auth/callback", requestUrl.origin);
-  callbackUrl.searchParams.set(
-    "redirectTo",
-    safeRedirectPath(requestUrl.searchParams.get("redirectTo"))
-  );
+  const redirectPath = safeRedirectPath(requestUrl.searchParams.get("redirectTo"));
 
   const cookiesToSet: CookieToSet[] = [];
 
@@ -75,6 +72,13 @@ export async function GET(request: NextRequest) {
     cookiesToSet.forEach(({ name, value, options }) =>
       response.cookies.set(name, value, options)
     );
+    response.cookies.set("oauth_redirect", redirectPath, {
+      httpOnly: true,
+      secure: requestUrl.protocol === "https:",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 10 * 60,
+    });
     return response;
   } catch (error) {
     const loginUrl = new URL("/login", requestUrl.origin);
