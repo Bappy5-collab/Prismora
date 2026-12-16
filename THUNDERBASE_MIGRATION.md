@@ -14,6 +14,7 @@ Thunderbase project's API settings:
 - `NEXT_PUBLIC_THUNDERBASE_PROJECT_REF=p_vatsmlfnfggq`
 - `NEXT_PUBLIC_THUNDERBASE_ANON_KEY` to the project's public key
 - `THUNDERBASE_SERVICE_ROLE_KEY` to its server-only privileged key
+- `NEXT_PUBLIC_SITE_URL=https://prismora.thunderbase.dev`
 
 The project reference is the `p_...` segment in the Google callback address.
 Keep the service key private and out of client-side code.
@@ -37,9 +38,10 @@ are now saved in Thunderbase's allowed redirect addresses:
 
 The app callback allowed address is `https://prismora.thunderbase.dev/auth/callback`;
 the local development callback is `http://localhost:3000/auth/callback`. Set
-the Thunderbase variables from step 1 in the Thunderbase app's runtime/build
-environment, then redeploy after code changes so the browser bundle and server
-routes use the same Thunderbase project.
+the Thunderbase variables and the production `NEXT_PUBLIC_SITE_URL` from step 1
+in the Thunderbase app's runtime/build environment, then redeploy after code
+changes so the browser bundle and server routes use the same public app origin
+and Thunderbase project.
 
 ## 3. Create the current Prismora schema
 

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabaseServer";
 import { cookies } from "next/headers";
+import { getPublicSiteOrigin } from "@/lib/siteUrl";
 
 function safeRedirectPath(value: string | null) {
   return value && value.startsWith("/") && !value.startsWith("//")
@@ -11,7 +12,8 @@ function safeRedirectPath(value: string | null) {
 // Thunderbase sends a one-time code here. Exchange it for a session and store
 // that session in the cookies used by the rest of the app.
 export async function GET(request: Request) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams } = new URL(request.url);
+  const origin = getPublicSiteOrigin(request);
   const cookieStore = await cookies();
   const redirectTo = safeRedirectPath(
     cookieStore.get("oauth_redirect")?.value ?? searchParams.get("redirectTo")

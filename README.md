@@ -71,7 +71,7 @@ Fill in:
 | `THUNDERBASE_SERVICE_ROLE_KEY` | Thunderbase project API settings | **server only** |
 | `OPENAI_API_KEY` | platform.openai.com | **server only**, used by `/lib/ai.ts` |
 | `OPENAI_MODEL` | optional | defaults to `gpt-4o-mini` |
-| `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` for dev | |
+| `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` locally; `https://prismora.thunderbase.dev` in production | Used to build public auth callback URLs behind the hosting proxy |
 
 ### 4. Run
 

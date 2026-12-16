@@ -1,6 +1,7 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getThunderbaseConfig, thunderbaseFetch } from "@/lib/thunderbaseConfig";
+import { getPublicSiteOrigin } from "@/lib/siteUrl";
 
 type CookieToSet = { name: string; value: string; options?: CookieOptions };
 
@@ -12,7 +13,8 @@ function safeRedirectPath(value: string | null) {
 
 export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
-  const callbackUrl = new URL("/auth/callback", requestUrl.origin);
+  const siteOrigin = getPublicSiteOrigin(request);
+  const callbackUrl = new URL("/auth/callback", siteOrigin);
   const redirectPath = safeRedirectPath(requestUrl.searchParams.get("redirectTo"));
 
   const cookiesToSet: CookieToSet[] = [];
@@ -74,14 +76,14 @@ export async function GET(request: NextRequest) {
     );
     response.cookies.set("oauth_redirect", redirectPath, {
       httpOnly: true,
-      secure: requestUrl.protocol === "https:",
+      secure: siteOrigin.startsWith("https://"),
       sameSite: "lax",
       path: "/",
       maxAge: 10 * 60,
     });
     return response;
   } catch (error) {
-    const loginUrl = new URL("/login", requestUrl.origin);
+    const loginUrl = new URL("/login", siteOrigin);
     loginUrl.searchParams.set(
       "error",
       error instanceof Error ? error.message : "Google sign-in could not start."
