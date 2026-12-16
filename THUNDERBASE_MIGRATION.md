@@ -27,17 +27,17 @@ Google Cloud OAuth client ID and secret. Use this exact Google redirect URI:
 `https://app.thunderbase.io/auth/v1/p_vatsmlfnfggq/callback`
 
 The Google provider is enabled and **Allow new users to sign up** is enabled
-in the `prismora` project. Keep email confirmation enabled. Add these app
-callbacks to Thunderbase's allowed redirect addresses:
+in the `prismora` project. Keep email confirmation enabled. These app callbacks
+are now saved in Thunderbase's allowed redirect addresses:
 
 - `https://prismora.thunderbase.dev/auth/callback`
 - `https://prismora-nu.vercel.app/auth/callback`
 - `http://localhost:3000/auth/callback`
 
-The allowed redirects and production deployment environment still need
-updating. The currently live deployment is on commit `0db1198`; the Thunderbase
-client changes in this workspace are uncommitted, and that deployment still
-uses the old Supabase public settings.
+The redirect allowlist is saved. The production deployment environment still
+needs Thunderbase variables, and the current live deployment is on commit
+`0db1198`; the Thunderbase client changes in this workspace are uncommitted, so
+that deployment still uses the old Supabase public settings.
 
 ## 3. Create the current Prismora schema
 

@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabaseServer";
-import { getThunderbaseAuthEndpoint, getThunderbaseConfig } from "@/lib/thunderbaseConfig";
 import { cookies } from "next/headers";
 
 function safeRedirectPath(value: string | null) {
@@ -33,54 +32,14 @@ export async function GET(request: Request) {
   if (!code) return fail("Sign-in could not be completed. Please try again.");
 
   try {
-    const config = getThunderbaseConfig();
     const supabase = await createSupabaseServerClient();
-    let userId: string | undefined;
-    let email: string | undefined;
-    let userMetadata: Record<string, unknown> = {};
-
-    if (config.isThunderbase) {
-      const tokenResponse = await fetch(
-        `${getThunderbaseAuthEndpoint("token")}?grant_type=authorization_code`,
-        {
-          method: "POST",
-          headers: {
-            apikey: config.anonKey,
-            "content-type": "application/json",
-          },
-          body: JSON.stringify({ code }),
-        }
-      );
-      const session = (await tokenResponse.json().catch(() => ({}))) as {
-        access_token?: string;
-        refresh_token?: string;
-        user?: { id?: string; email?: string; user_metadata?: Record<string, unknown> };
-        message?: string;
-        error?: string;
-        error_description?: string;
-      };
-      if (!tokenResponse.ok || !session.access_token || !session.refresh_token) {
-        throw new Error(
-          session.error_description || session.message || session.error || "Could not create a session."
-        );
-      }
-
-      const { data, error } = await supabase.auth.setSession({
-        access_token: session.access_token,
-        refresh_token: session.refresh_token,
-      });
-      if (error) throw error;
-      userId = data.user?.id || session.user?.id;
-      email = data.user?.email || session.user?.email;
-      userMetadata = data.user?.user_metadata || session.user?.user_metadata || {};
-    } else {
-      // Keep the original backend available until the Thunderbase settings are set.
-      const { data, error } = await supabase.auth.exchangeCodeForSession(code);
-      if (error) throw error;
-      userId = data.user?.id;
-      email = data.user?.email;
-      userMetadata = data.user?.user_metadata || {};
-    }
+    // The SSR client reads the PKCE verifier from the browser's auth cookies,
+    // exchanges the one-time code, and writes the resulting session cookies.
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    if (error) throw error;
+    const userId = data.user?.id;
+    const email = data.user?.email;
+    const userMetadata = data.user?.user_metadata || {};
 
     if (userId && email) {
       const admin = createSupabaseAdminClient();

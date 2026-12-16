@@ -15,6 +15,7 @@ export function getSupabaseBrowserClient() {
 
   const { url, anonKey } = getThunderbaseConfig();
   client = createBrowserClient<Database>(url, anonKey, {
+    auth: { flowType: "pkce" },
     global: { fetch: thunderbaseFetch },
     realtime: { transport: ThunderbaseWebSocket },
   });

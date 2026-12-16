@@ -13,7 +13,6 @@ import Alert from "@mui/material/Alert";
 import Divider from "@mui/material/Divider";
 import GoogleIcon from "@mui/icons-material/Google";
 import { getSupabaseBrowserClient } from "@/lib/supabaseClient";
-import { getThunderbaseConfig } from "@/lib/thunderbaseConfig";
 import { BrandMark } from "@/components/BrandMark";
 
 type Mode = "login" | "signup";
@@ -51,11 +50,6 @@ export function AuthCard({ mode }: { mode: Mode }) {
     setError(null);
     setLoading(true);
     try {
-      if (getThunderbaseConfig().isThunderbase) {
-        window.location.href = `/api/auth/signin/google?redirectTo=${encodeURIComponent(redirectTo)}`;
-        return;
-      }
-
       const callback = new URL("/auth/callback", window.location.origin);
       callback.searchParams.set("redirectTo", redirectTo);
       const { error } = await getSupabaseBrowserClient().auth.signInWithOAuth({

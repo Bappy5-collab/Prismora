@@ -24,6 +24,7 @@ export async function createSupabaseServerClient() {
 
   return createServerClient<Database>(config.url, config.anonKey, {
     global: { fetch: thunderbaseFetch },
+    auth: { flowType: "pkce" },
     cookies: {
         getAll() {
           return cookieStore.getAll();
