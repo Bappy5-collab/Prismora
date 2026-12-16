@@ -21,7 +21,8 @@ export async function GET(request: NextRequest) {
   const cookiesToSet: CookieToSet[] = [];
 
   try {
-    const { url, anonKey } = getThunderbaseConfig();
+    const config = getThunderbaseConfig();
+    const { url, anonKey } = config;
     const supabase = createServerClient(url, anonKey, {
       global: { fetch: thunderbaseFetch },
       auth: { flowType: "pkce" },
@@ -46,7 +47,26 @@ export async function GET(request: NextRequest) {
     if (error) throw error;
     if (!data.url) throw new Error("Google sign-in could not start.");
 
-    const response = NextResponse.redirect(data.url);
+    // Thunderbase scopes Auth endpoints by project path. The Supabase client
+    // builds /auth/v1/authorize from the shared host, so add the project ref
+    // to the browser redirect as well as to API fetches.
+    const authorizationUrl = new URL(data.url);
+    if (
+      config.isThunderbase &&
+      config.projectRef &&
+      authorizationUrl.origin === new URL(url).origin
+    ) {
+      const authPrefix = "/auth/v1";
+      const projectPrefix = `${authPrefix}/${config.projectRef}`;
+      if (
+        authorizationUrl.pathname.startsWith(`${authPrefix}/`) &&
+        !authorizationUrl.pathname.startsWith(`${projectPrefix}/`)
+      ) {
+        authorizationUrl.pathname = `${projectPrefix}${authorizationUrl.pathname.slice(authPrefix.length)}`;
+      }
+    }
+
+    const response = NextResponse.redirect(authorizationUrl);
     cookiesToSet.forEach(({ name, value, options }) =>
       response.cookies.set(name, value, options)
     );
